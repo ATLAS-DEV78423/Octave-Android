@@ -19,6 +19,19 @@ actual fun filePickerResult(onResultUri: (String?) -> Unit): FilePickerLauncher 
 }
 
 @Composable
+actual fun folderPickerResult(onResultUri: (String?) -> Unit): FilePickerLauncher {
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            onResultUri(uri?.toString())
+        }
+    return object : FilePickerLauncher {
+        override fun launch() {
+            launcher.launch(null)
+        }
+    }
+}
+
+@Composable
 actual fun fileSaverResult(
     fileName: String,
     mimeType: String,

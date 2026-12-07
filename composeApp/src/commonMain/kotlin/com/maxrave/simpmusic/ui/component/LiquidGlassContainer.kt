@@ -52,7 +52,7 @@ import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlin.math.sign
+import com.maxrave.simpmusic.ui.octave.OctaveGlassBlur
 
 /**
  * Applies the SimpMusic liquid-glass effect to any element.
@@ -112,9 +112,9 @@ fun Modifier.liquidGlass(
  * the content behind it — unlike the [liquidGlass] above, which uses a fixed
  * mid-luminance.
  *
- * [blurScale], [minScrim] and [maxScrim] forward to [drawInteractiveGlass]; their
- * defaults reproduce the shared look, so only a caller that wants a denser pane
- * (the Desktop capsule) has to name them.
+ * [minScrim] and [maxScrim] forward to [drawInteractiveGlass]; their defaults
+ * reproduce the shared look, so only a caller that wants a denser pane (the
+ * Desktop capsule) has to name them.
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -123,7 +123,6 @@ fun Modifier.liquidGlass(
     luminance: State<Float>,
     shape: Shape = CircleShape,
     interactive: Boolean = true,
-    blurScale: Float = 1f,
     minScrim: Float = 0.12f,
     maxScrim: Float = 0.5f,
 ): Modifier {
@@ -139,7 +138,6 @@ fun Modifier.liquidGlass(
         // MiniPlayer (the only caller of this layer + luminance overload) is a wide surface, so the
         // shared 1.12 press scale bulges too hard; use a gentler scale here.
         pressedScale = 1.04f,
-        blurScale = blurScale,
         minScrim = minScrim,
         maxScrim = maxScrim,
     )
@@ -249,11 +247,14 @@ fun rememberGlassInteraction(): GlassInteraction {
  * [luminance] is read during drawing, so adapting the tint does not recompose the surface.
  * [layer] is only needed for surfaces that sample their background.
  *
- * [blurScale] multiplies the luminance-driven blur radius and [minScrim]/[maxScrim]
- * are the ends of the darkening ramp. The defaults are the values this surface has
- * always drawn with, so every existing caller is unaffected; the Desktop capsule
- * raises both because at the shared settings (7–11dp of blur over a 0.12 scrim floor)
- * the artwork behind it stays legible instead of dissolving the way Apple's does.
+ * [minScrim] and [maxScrim] are the ends of the darkening ramp. The defaults are
+ * the values this surface has always drawn with, so every existing caller is
+ * unaffected; the Desktop capsule raises both because at the shared settings the
+ * artwork behind it stays legible instead of dissolving the way Apple's does.
+ *
+ * The blur radius is [OctaveGlassBlur] for every surface, whatever its size or how
+ * bright its backdrop is: that one value is what makes a chip, a sheet and the dock
+ * read as the same material.
  */
 fun Modifier.drawInteractiveGlass(
     isDark: Boolean,
@@ -266,7 +267,6 @@ fun Modifier.drawInteractiveGlass(
     interaction: GlassInteraction?,
     pressedScale: Float = 1.12f,
     highlight: Highlight = Highlight.Default,
-    blurScale: Float = 1f,
     minScrim: Float = 0.12f,
     maxScrim: Float = 0.5f,
     // A large surface (an action sheet) needs a fixed, shallow lens: the size-based default below is
@@ -288,8 +288,6 @@ fun Modifier.drawInteractiveGlass(
             // a uniform rim all the way round.
             highlight = { highlight },
             effects = {
-                val l = (luminance() * 2f - 1f).let { sign(it) * it * it }
-                val press = interaction?.pressProgress ?: 0f
                 vibrancy()
                 colorControls(
                     // Neutral brightness/contrast: the old curve brightened + washed the glass out
@@ -298,15 +296,8 @@ fun Modifier.drawInteractiveGlass(
                     contrast = 1f,
                     saturation = 1.5f,
                 )
-                blur(
-                    (
-                        if (l > 0f) {
-                            lerp(8f.dp.toPx(), 16f.dp.toPx(), l)
-                        } else {
-                            lerp(8f.dp.toPx(), 2f.dp.toPx(), -l)
-                        }
-                    ) * blurScale + 2f.dp.toPx() * press,
-                )
+                blur(OctaveGlassBlur.toPx())
+                val press = interaction?.pressProgress ?: 0f
                 // refractionHeight stays below the stadium inradius (minDimension / 2) so the
                 // top and bottom refraction never meet at the medial axis — that meeting point on
                 // a wide pill is what produced the dark horizontal seam. depthEffect is off to

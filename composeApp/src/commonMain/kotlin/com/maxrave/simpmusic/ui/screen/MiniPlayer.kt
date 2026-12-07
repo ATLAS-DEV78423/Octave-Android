@@ -654,7 +654,7 @@ fun MiniPlayer(
             modifier
                 .then(
                     if (useGlassSurface) {
-                        Modifier.liquidGlass(backdrop, layer, luminance, capsuleShape, blurScale = 1.2f)
+                        Modifier.liquidGlass(backdrop, layer, luminance, capsuleShape)
                     } else {
                         Modifier.background(MaterialTheme.colorScheme.surfaceContainer, capsuleShape)
                     },

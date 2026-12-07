@@ -35,6 +35,15 @@ actual fun filePickerResult(onResultUri: (String?) -> Unit): FilePickerLauncher 
     }
 }
 
+/** Local folder import is Android-only; the Local tab is hidden on Desktop. */
+@Composable
+actual fun folderPickerResult(onResultUri: (String?) -> Unit): FilePickerLauncher =
+    remember {
+        object : FilePickerLauncher {
+            override fun launch() = Unit
+        }
+    }
+
 /** Shows the system Open dialog and hands back the chosen file, or null when cancelled. */
 internal fun showOpenFileDialog(
     filter: FilenameFilter?,

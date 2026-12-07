@@ -10,6 +10,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -85,10 +86,14 @@ import com.maxrave.simpmusic.ui.component.LocalAppDialogOpen
 import com.maxrave.simpmusic.ui.component.LocalNowPlayingOpen
 import com.maxrave.simpmusic.ui.component.LocalUserStarted
 import com.maxrave.simpmusic.ui.icon.ArrowForwardIos
+import com.maxrave.simpmusic.ui.icon.KeyboardArrowDown
+import androidx.compose.ui.graphics.graphicsLayer
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import kotlinx.coroutines.delay
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.NotificationDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.OctaveDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.WrappedDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
@@ -99,6 +104,8 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.navigation.graph.AppNavigationGraph
+import com.maxrave.simpmusic.ui.octave.GlassTier
+import com.maxrave.simpmusic.ui.player.OctaveNowPlayingSheet
 import com.maxrave.simpmusic.ui.screen.MiniPlayer
 import com.maxrave.simpmusic.ui.screen.other.UnofficialBuildScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreen
@@ -517,6 +524,8 @@ fun App(
     }
     val isTablet = windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isTabletLandscape = isTablet && currentOrientation() == Orientation.LANDSCAPE
+    // Phones get the Octave shell as their root; tablets and Desktop keep the rail/panels.
+    val useOctavePhone = !isDesktopShell && getPlatform() == Platform.Android && !isTablet
 
     AppTheme(
         themeMode = themeMode,
@@ -561,7 +570,7 @@ fun App(
             containerColor =
                 if (isDesktopShell) desktopWindow else MaterialTheme.colorScheme.background,
             bottomBar = {
-                if (!isTablet) {
+                if (!isTablet && !useOctavePhone) {
                     AnimatedVisibility(
                         isNavBarVisible,
                         enter = fadeIn() + slideInHorizontally(),
@@ -629,7 +638,12 @@ fun App(
                     Modifier
                         .fillMaxSize()
                         .then(
-                            if (isLiquidGlassEnabled == TRUE && !isTablet) {
+                            // The Octave shell draws the dock and mini player *inside* its own
+                            // page, so recording this box would make each glass surface capture
+                            // the layer it is already inside. HWUI then walks that cycle until
+                            // the RenderThread stack overflows (seen on the Oppo A74). The shell
+                            // gets flat/tint glass from the same backdrop colour instead.
+                            if (isLiquidGlassEnabled == TRUE && !isTablet && !useOctavePhone) {
                                 Modifier.layerBackdrop(backdrop)
                             } else {
                                 Modifier
@@ -778,6 +792,18 @@ fun App(
                                             AppNavigationGraph(
                                                 innerPadding = innerPadding,
                                                 navController = navController,
+                                                startDestination = if (useOctavePhone) OctaveDestination else HomeDestination,
+                                                backdrop = backdrop,
+                                                glassTier =
+                                                    when {
+                                                        // No recorded backdrop exists for the phone shell, so
+                                                        // Tier A's lens has nothing safe to refract.
+                                                        useOctavePhone -> GlassTier.FLAT
+                                                        isLiquidGlassEnabled == DataStoreManager.TRUE -> GlassTier.FULL
+                                                        else -> GlassTier.FLAT
+                                                    },
+                                                sharedViewModel = viewModel,
+                                                showMiniPlayer = isShowMiniPlayer && !isInFullscreen,
                                                 hideNavBar = {
                                                     isNavBarVisible = false
                                                 },
@@ -885,9 +911,40 @@ fun App(
                 if (isShowNowPlaylistScreen && !isTabletLandscape) {
                     ForceDarkContent {
                         NowPlayingScreen(
+                            sharedViewModel = viewModel,
                             navController = navController,
                         ) {
                             isShowNowPlaylistScreen = false
+                        }
+                    }
+                }
+
+                // Pre-warm the player shell after each track starts: composing it hidden at
+                // 1dp pays the first-composition cost (pager, surfaces, class loading) while
+                // the user is still looking at the list, so tapping the mini player only
+                // animates a hierarchy that already exists.
+                var warmPlayer by remember { mutableStateOf(false) }
+                val warmVideoId = nowPlayingData?.mediaItem?.mediaId
+                LaunchedEffect(warmVideoId) {
+                    if (!isShowNowPlaylistScreen && !warmVideoId.isNullOrEmpty()) {
+                        warmPlayer = true
+                        delay(1500)
+                        warmPlayer = false
+                    }
+                }
+                if (warmPlayer && !isShowNowPlaylistScreen && !isTabletLandscape) {
+                    Box(
+                        Modifier
+                            .size(1.dp)
+                            .graphicsLayer { alpha = 0f },
+                    ) {
+                        ForceDarkContent {
+                            NowPlayingScreenContent(
+                                navController = navController,
+                                sharedViewModel = viewModel,
+                                isExpanded = false,
+                                dismissIcon = SimpIcons.KeyboardArrowDown,
+                            ) {}
                         }
                     }
                 }

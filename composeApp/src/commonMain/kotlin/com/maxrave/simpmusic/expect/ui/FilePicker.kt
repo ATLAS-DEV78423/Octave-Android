@@ -13,6 +13,13 @@ interface FilePickerLauncher {
 @Composable
 expect fun filePickerResult(onResultUri: (String?) -> Unit): FilePickerLauncher
 
+/**
+ * Opens a chooser for a whole folder (a SAF tree on Android). Used by the Local tab to
+ * import the user's own music; Desktop has no importer and returns a no-op launcher.
+ */
+@Composable
+expect fun folderPickerResult(onResultUri: (String?) -> Unit): FilePickerLauncher
+
 @Composable
 expect fun fileSaverResult(
     fileName: String,

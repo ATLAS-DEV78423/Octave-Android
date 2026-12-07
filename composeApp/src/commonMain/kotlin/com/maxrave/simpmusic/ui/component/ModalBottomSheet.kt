@@ -2083,7 +2083,6 @@ fun SheetSurface(
                     shape = shape,
                     interaction = null,
                     highlight = Highlight(width = 1.dp),
-                    blurScale = 3f,
                     minScrim = if (lightOverDark) SheetLightOverDarkTint else 0.3f,
                     maxScrim = if (lightOverDark) SheetLightOverDarkTint else 0.5f,
                     lensHeight = 12.dp,

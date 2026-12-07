@@ -36,10 +36,8 @@ val mediaDir = File(rootDir, "core/media")
 
 rootProject.name = "SimpMusic"
 include(
-    ":androidApp",
-    ":vivoAndroidApp",
     ":composeApp",
-    ":desktopApp",
+    ":androidApp",
     ":common",
     ":data",
     ":domain",
@@ -64,6 +62,10 @@ include(
     ":listenTogether",
     ":loginSync",
 )
+
+// frontend modules
+project(":composeApp").projectDir = File(rootDir, "composeApp")
+project(":androidApp").projectDir = File(rootDir, "androidApp")
 
 // core modules
 project(":common").projectDir = File(coreDir, "common")

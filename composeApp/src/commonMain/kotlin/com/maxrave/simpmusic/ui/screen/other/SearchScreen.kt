@@ -184,6 +184,7 @@ fun SearchScreen(
     searchViewModel: SearchViewModel = koinInject(),
     sharedViewModel: SharedViewModel = koinInject(),
     navController: NavController,
+    initialQuery: String = "",
 ) {
     val uriHandler = LocalUriHandler.current
     val focusManager = LocalFocusManager.current
@@ -195,13 +196,32 @@ fun SearchScreen(
     val moodArtwork by searchViewModel.moodArtwork.collectAsStateWithLifecycle()
 
     var searchUIType by rememberSaveable { mutableStateOf(SearchUIType.EMPTY) }
-    var searchText by rememberSaveable { mutableStateOf("") }
+    var searchText by rememberSaveable { mutableStateOf(initialQuery) }
     var isSearchSubmitted by rememberSaveable { mutableStateOf(false) }
     var isExpanded by rememberSaveable { mutableStateOf(false) }
 
     val focusRequester = remember { FocusRequester() }
 
     var isFocused by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank()) {
+            searchText = initialQuery
+            isFocused = false
+            isSearchSubmitted = true
+            searchViewModel.insertSearchHistory(initialQuery)
+            when (searchScreenState.searchType) {
+                SearchType.ALL -> searchViewModel.searchAll(initialQuery)
+                SearchType.SONGS -> searchViewModel.searchSongs(initialQuery)
+                SearchType.VIDEOS -> searchViewModel.searchVideos(initialQuery)
+                SearchType.ALBUMS -> searchViewModel.searchAlbums(initialQuery)
+                SearchType.ARTISTS -> searchViewModel.searchArtists(initialQuery)
+                SearchType.PLAYLISTS -> searchViewModel.searchPlaylists(initialQuery)
+                SearchType.FEATURED_PLAYLISTS -> searchViewModel.searchFeaturedPlaylist(initialQuery)
+                SearchType.PODCASTS -> searchViewModel.searchPodcast(initialQuery)
+            }
+        }
+    }
 
     val isSearchPanelVisible =
         searchUIType == SearchUIType.SEARCH_HISTORY || searchUIType == SearchUIType.SEARCH_SUGGESTIONS

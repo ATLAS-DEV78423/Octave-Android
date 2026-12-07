@@ -1,5 +1,6 @@
-<div align="center"> <img src="https://raw.githubusercontent.com/maxrave-dev/SimpMusic/dev/fastlane/metadata/android/en-US/images/featureGraphic.png"> <h1>SimpMusic</h1>  
+<div align="center"> <img src="https://raw.githubusercontent.com/maxrave-dev/SimpMusic/dev/fastlane/metadata/android/en-US/images/featureGraphic.png"> <h1>Octave</h1>  
 A FOSS YouTube Music client for Android and Desktop with many features from<br>Spotify, SponsorBlock, ReturnYouTubeDislike using Compose Multiplatform to develop.
+<br>Octave by Atlas Dev (https://github.com/ATLAS-DEV78423) — a fork of SimpMusic by maxrave-dev, GPL-3.0.
 <br> 
 <br>
 <a href="https://github.com/maxrave-dev/SimpMusic/releases"><img src="https://img.shields.io/github/v/release/maxrave-dev/SimpMusic"></a> <a href="https://github.com/maxrave-dev/SimpMusic/releases"><img src="https://img.shields.io/github/downloads/maxrave-dev/SimpMusic/total"></a> <br> <br> <a href="https://trendshift.io/repositories/13482" target="_blank"><img src="https://trendshift.io/api/badge/repositories/13482" alt="maxrave-dev%2FSimpMusic | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
@@ -19,6 +20,21 @@ A FOSS YouTube Music client for Android and Desktop with many features from<br>S
 <br>
 <a href="https://apps.apple.com/app/id6813831686"><img src="https://github.com/maxrave-dev/SimpMusic/blob/dev/asset/kaout-banner.png?raw=true" alt="kaout: karaoke out of anything playing, from the maker of SimpMusic" width="800"></a>
 </div>  
+
+## Octave — what's new in this fork
+
+Octave is a fork of [SimpMusic](https://github.com/maxrave-dev/SimpMusic) by
+[maxrave-dev](https://github.com/maxrave-dev), maintained by
+[Atlas Dev](https://github.com/ATLAS-DEV78423) under the GPL-3.0. Upstream
+features (streaming, lyrics, downloads, Radio builder, Wrapped, Listen
+Together, the equalizer/effects stack, desktop app) are all still here; what
+Octave adds on top:
+
+- **A new glass shell** — floating dock with Home / Spotlight / Library / Local tabs, a morphing search field, an animated mini-player, and crossfading tab pages (phone).
+- **Local music playback** — pick a folder (SAF) *or* let Octave auto-scan the device music library via MediaStore (your `Music` folder is found with no setup). Files play in place as their own queue with embedded-cover artwork; no upload, no conversion.
+- **Artwork-themed detail pages** — album/playlist pages take their background gradient, glass tint and accent from the cover's palette, with simplified count + duration chips.
+- **Fluidity fixes** — instant playlist headers from the cached row while the network loads, shorter detail transitions, a pre-warmed player shell, and animated mini-player/dock motion throughout.
+- **Octave-branded UI** — rethemed Home, Library, Local, Search and Settings surfaces with Atlas Dev credited in About.
 
 > [kotlin-footguns](https://github.com/maxrave-dev/kotlin-footguns) — the Kotlin, Compose Multiplatform and desktop JVM traps this project ran into the hard way. Star it if it saves you a night.
 

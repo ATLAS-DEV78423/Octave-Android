@@ -205,9 +205,10 @@ class PlaylistViewModel(
                                                 title = data.first.title,
                                                 isRadio = true,
                                                 author = data.first.author,
+                                                // ~544px: the largest thumb (often 1280px) decodes far slower than the hero needs.
                                                 thumbnail =
                                                     data.first.thumbnails
-                                                        .lastOrNull()
+                                                        .minByOrNull { kotlin.math.abs(it.width - 544) }
                                                         ?.url,
                                                 description = data.first.description,
                                                 trackCount = data.first.trackCount,
@@ -253,7 +254,7 @@ class PlaylistViewModel(
                                                 author = data.first.author,
                                                 thumbnail =
                                                     data.first.thumbnails
-                                                        .lastOrNull()
+                                                        .minByOrNull { kotlin.math.abs(it.width - 544) }
                                                         ?.url,
                                                 description = data.first.description,
                                                 trackCount = data.first.trackCount,

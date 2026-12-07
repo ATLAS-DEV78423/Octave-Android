@@ -141,6 +141,17 @@ abstract class BaseViewModel :
         mediaPlayerHandler.shufflePlaylist(firstRowId)
     }
 
+    /**
+     * Plays files the user owns, as their own queue. No library write and no YouTube
+     * lookup happens for these; the caller builds the [Track]s with the file URI as the id.
+     */
+    fun playLocalTracks(
+        tracks: List<Track>,
+        startIndex: Int = 0,
+    ) {
+        mediaPlayerHandler.playLocalQueue(tracks, startIndex)
+    }
+
     private val playbackSongRepository: SongRepository by inject<SongRepository>()
 
     /**
