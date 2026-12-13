@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -138,8 +140,11 @@ fun OctaveShell(
     }
 
     // Background before the inset padding, so the gradient is full-bleed: after it, the strip the
-    // keyboard/nav bar vacates below the pills stayed unpainted (the black box). IME is excluded
-    // here too — the dock Column below owns it, so the pills lift once, not twice.
+    // keyboard/nav bar vacates below the pills stayed unpainted (the black box). Only the static
+    // insets pad this box — never IME: deriving the padding by excluding IME from safeDrawing
+    // misfires mid-animation (animated vs final inset values), transiently padding the whole
+    // content by the keyboard height on top of the dock's own lift. The dock Column below owns
+    // IME + navigation bars, so the pills lift once.
     Box(
         modifier =
             modifier
@@ -150,9 +155,9 @@ fun OctaveShell(
                     ),
                 )
                 .windowInsetsPadding(
-                    WindowInsets.safeDrawing
-                        .exclude(WindowInsets.navigationBars)
-                        .exclude(WindowInsets.ime),
+                    WindowInsets.statusBars
+                        .union(WindowInsets.displayCutout)
+                        .exclude(WindowInsets.navigationBars),
                 ),
     ) {
         // The crossfade the header promises: a hard `when` swap read as a cut every time the
@@ -244,14 +249,11 @@ fun OctaveShell(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(
-                        bottom = with(LocalDensity.current) {
-                            maxOf(
-                                WindowInsets.ime.getBottom(this),
-                                WindowInsets.navigationBars.getBottom(this),
-                            ).toDp()
-                        },
-                    ),
+                    // The canonical IME lift: ime ∪ navigationBars tracks the keyboard
+                    // animation from the animated inset source and consumes what it pads,
+                    // instead of manual getBottom() math that jumps to the final height
+                    // while the keyboard is still sliding up.
+                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)),
         ) {
             AnimatedVisibility(
                 visible = miniPlayer != null,
