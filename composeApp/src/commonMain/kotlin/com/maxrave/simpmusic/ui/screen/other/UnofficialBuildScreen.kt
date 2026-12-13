@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.maxrave.common.Config
 import com.maxrave.simpmusic.expect.openUrl
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.stringResource
@@ -49,7 +50,7 @@ fun UnofficialBuildScreen() {
             modifier = Modifier.widthIn(max = 480.dp),
         )
         Button(
-            onClick = { openUrl("https://simpmusic.org/download") },
+            onClick = { openUrl(Config.OCTAVE_RELEASES_URL) },
             modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
         ) {
             // typo() bakes a body colour into its styles; the label must take the button's own.

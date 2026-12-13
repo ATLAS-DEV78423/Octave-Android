@@ -1344,7 +1344,10 @@ class SharedViewModel(
                     _isCheckingUpdate.value = false
                 }
             } else if (updateChannel == DataStoreManager.FDROID) {
-                updateRepository.checkForFdroidUpdate().collectLatest { response ->
+                // Octave has no F-Droid listing of its own; the F-Droid API here is upstream
+                // SimpMusic's package, whose updates would replace Octave with upstream.
+                // Both channels therefore check the Octave fork's GitHub releases.
+                updateRepository.checkForGithubReleaseUpdate().collectLatest { response ->
                     val data = response.data
                     when (response) {
                         is Resource.Success if (data != null) -> {
