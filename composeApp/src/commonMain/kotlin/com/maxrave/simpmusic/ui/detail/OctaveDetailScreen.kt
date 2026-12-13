@@ -35,8 +35,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.maxrave.domain.data.entities.DownloadState
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.simpmusic.ui.component.DownloadedTick
+import com.maxrave.simpmusic.ui.component.DownloadingIndicator
 import com.maxrave.simpmusic.ui.icon.ArrowBackIosNew
+import com.maxrave.simpmusic.ui.icon.DownloadForOffline
 import com.maxrave.simpmusic.ui.icon.GraphicEq
 import com.maxrave.simpmusic.ui.icon.MoreVert
 import com.maxrave.simpmusic.ui.icon.PlayArrow
@@ -47,6 +51,7 @@ import com.maxrave.simpmusic.ui.media.MediaTrack
 import com.maxrave.simpmusic.ui.octave.GlassTier
 import com.maxrave.simpmusic.ui.octave.OctaveArtwork
 import com.maxrave.simpmusic.ui.octave.OctaveChip
+import com.maxrave.simpmusic.ui.octave.OctaveGlass
 import com.maxrave.simpmusic.ui.octave.OctaveGlassIconButton
 import com.maxrave.simpmusic.ui.octave.OctavePlayButton
 import com.maxrave.simpmusic.ui.octave.OctaveSize
@@ -72,6 +77,9 @@ fun OctaveDetailScreen(
     playingTrackId: String? = null,
     onMore: (() -> Unit)? = null,
     bottomPadding: Dp = 0.dp,
+    onDownload: (() -> Unit)? = null,
+    downloadState: Int = DownloadState.STATE_NOT_DOWNLOADED,
+    trackDownloadStates: Map<String, Int> = emptyMap(),
 ) {
     val colors = OctaveTheme.colors
     val scrollState = rememberLazyListState()
@@ -142,6 +150,43 @@ fun OctaveDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         OctavePlayButton(text = "Play", onClick = onPlay, icon = SimpIcons.PlayArrow)
+                        if (onDownload != null) {
+                            OctaveGlass(
+                                backdrop = backdrop,
+                                tier = tier,
+                                modifier = Modifier.size(OctaveSize.playButton),
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .clickable(onClick = onDownload),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    when (downloadState) {
+                                        DownloadState.STATE_DOWNLOADED ->
+                                            DownloadedTick(size = 24.dp)
+
+                                        DownloadState.STATE_DOWNLOADING,
+                                        DownloadState.STATE_PREPARING,
+                                        ->
+                                            DownloadingIndicator(
+                                                modifier = Modifier.size(28.dp),
+                                                color = colors.onBackground,
+                                            )
+
+                                        else ->
+                                            Icon(
+                                                imageVector = SimpIcons.DownloadForOffline,
+                                                contentDescription = "Download",
+                                                tint = colors.onBackground,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                    }
+                                }
+                            }
+                        }
                         OctaveGlassIconButton(
                             icon = SimpIcons.Shuffle,
                             contentDescription = "Shuffle",
@@ -177,6 +222,8 @@ fun OctaveDetailScreen(
                     track = track,
                     isPlaying = track.id == playingTrackId,
                     onClick = { onPlayTrack(track) },
+                    downloadState =
+                        trackDownloadStates[track.id] ?: DownloadState.STATE_NOT_DOWNLOADED,
                 )
             }
         }
@@ -228,6 +275,7 @@ private fun TrackRow(
     track: MediaTrack,
     isPlaying: Boolean,
     onClick: () -> Unit,
+    downloadState: Int = DownloadState.STATE_NOT_DOWNLOADED,
 ) {
     val colors = OctaveTheme.colors
     Row(
@@ -291,6 +339,22 @@ private fun TrackRow(
                 )
             }
         }
+        when {
+            track.downloaded || downloadState == DownloadState.STATE_DOWNLOADED -> {
+                DownloadedTick()
+            }
+
+            downloadState == DownloadState.STATE_DOWNLOADING ||
+                downloadState == DownloadState.STATE_PREPARING -> {
+                DownloadingIndicator(
+                    modifier = Modifier.size(18.dp),
+                    color = colors.onBackgroundSecondary,
+                )
+            }
+        }
+        // One gap before the duration in every case: without it, a long title's ellipsis
+        // runs straight into the time on rows that are not downloaded.
+        Spacer(Modifier.width(OctaveSpacing.sm))
         if (track.timeLabel.isNotEmpty()) {
             Text(
                 text = track.timeLabel,

@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.maxrave.common.Config
 import com.maxrave.common.LibraryChipType
 import com.maxrave.domain.data.entities.AlbumEntity
+import com.maxrave.domain.data.entities.ArtistEntity
 import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.data.entities.PlaylistEntity
 import com.maxrave.domain.data.entities.SongEntity
@@ -17,6 +18,7 @@ import com.maxrave.domain.data.type.RecentlyType
 import com.maxrave.domain.extension.now
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.repository.AlbumRepository
+import com.maxrave.domain.repository.ArtistRepository
 import com.maxrave.domain.repository.AnalyticsRepository
 import com.maxrave.domain.repository.CacheRepository
 import com.maxrave.domain.repository.CommonRepository
@@ -68,6 +70,7 @@ class LibraryViewModel(
     private val albumRepository: AlbumRepository,
     private val podcastRepository: PodcastRepository,
     private val cacheRepository: CacheRepository,
+    private val artistRepository: ArtistRepository,
 ) : BaseViewModel() {
     private val _currentScreen: MutableStateFlow<LibraryChipType> = MutableStateFlow(LibraryChipType.YOUR_LIBRARY)
     val currentScreen: StateFlow<LibraryChipType> get() = _currentScreen.asStateFlow()
@@ -93,6 +96,16 @@ class LibraryViewModel(
     private val _favoritePlaylist: MutableStateFlow<LocalResource<List<PlaylistType>>> =
         MutableStateFlow(LocalResource.Loading())
     val favoritePlaylist: StateFlow<LocalResource<List<PlaylistType>>> get() = _favoritePlaylist.asStateFlow()
+
+    // Every song row in the library and every followed artist: the sources behind the Octave
+    // Library page's Songs/Artists filters, which the recently-added feed alone cannot fill.
+    private val _allSongs: MutableStateFlow<LocalResource<List<SongEntity>>> =
+        MutableStateFlow(LocalResource.Loading())
+    val allSongs: StateFlow<LocalResource<List<SongEntity>>> get() = _allSongs.asStateFlow()
+
+    private val _followedArtists: MutableStateFlow<LocalResource<List<ArtistEntity>>> =
+        MutableStateFlow(LocalResource.Loading())
+    val followedArtists: StateFlow<LocalResource<List<ArtistEntity>>> get() = _followedArtists.asStateFlow()
 
     private val _favoritePodcasts: MutableStateFlow<LocalResource<List<PlaylistType>>> =
         MutableStateFlow(LocalResource.Loading())
@@ -251,6 +264,29 @@ class LibraryViewModel(
     }
 
     fun getYouTubeLoggedIn(): Boolean = runBlocking { dataStoreManager.loggedIn.first() } == DataStoreManager.TRUE
+
+    fun getAllSongs() {
+        viewModelScope.launch {
+            songRepository.getAllSongs(Int.MAX_VALUE).collectLatest { songs ->
+                // Same exclusion the recently-added feed applies: a removed song's row stays
+                // in the table (its id is restored if it ever comes back) but is not listed.
+                _allSongs.value =
+                    LocalResource.Success(
+                        songs
+                            .filterNot { it.inLibrary == Config.REMOVED_SONG_DATE_TIME }
+                            .toImmutableList(),
+                    )
+            }
+        }
+    }
+
+    fun getFollowedArtists() {
+        viewModelScope.launch {
+            artistRepository.getFollowedArtists().collectLatest { artists ->
+                _followedArtists.value = LocalResource.Success(artists.toImmutableList())
+            }
+        }
+    }
 
     fun getPlaylistFavorite() {
         viewModelScope.launch {

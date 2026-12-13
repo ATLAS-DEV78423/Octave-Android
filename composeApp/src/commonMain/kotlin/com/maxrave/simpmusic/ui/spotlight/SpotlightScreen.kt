@@ -89,6 +89,7 @@ fun SpotlightScreen(
     modifier: Modifier = Modifier,
     onPlay: ((SpotlightItem) -> Unit)? = null,
     onShuffle: ((SpotlightItem) -> Unit)? = null,
+    pinnedItems: List<SpotlightItem> = emptyList(),
 ) {
     val colors = OctaveTheme.colors
     val forYouItems = remember(forYou) { forYou.toSpotlightItems() }
@@ -101,7 +102,7 @@ fun SpotlightScreen(
         when (selectedSegment) {
             SpotlightSegment.FOR_YOU -> if (forYouItems.isEmpty()) newReleaseItems else forYouItems
             SpotlightSegment.NEW_RELEASES -> newReleaseItems
-            SpotlightSegment.PINNED -> emptyList()
+            SpotlightSegment.PINNED -> pinnedItems
         }
     val state = SpotlightStackState(segment = selectedSegment, index = index.coerceIn(0, maxOf(items.size - 1, 0)), count = items.size)
     val front = items.getOrNull(state.index)

@@ -129,6 +129,9 @@ fun AppNavigationGraph(
             OctaveSearchRoute(
                 navController = navController,
                 initialQuery = dest.query,
+                backdrop = backdrop,
+                tier = glassTier,
+                sharedViewModel = sharedViewModel,
             )
         }
         screen<LibraryDestination> {

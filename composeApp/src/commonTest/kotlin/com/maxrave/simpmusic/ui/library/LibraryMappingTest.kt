@@ -73,6 +73,43 @@ class LibraryMappingTest {
         assertTrue(data.songs.first().explicit)
     }
 
+    @Test
+    fun `songs merge the all-songs source with recently added without duplicates`() {
+        val recentSong = song(id = "v1", title = "Recent", downloaded = false)
+        val olderSong = song(id = "v2", title = "Older", downloaded = true)
+
+        val data =
+            libraryDataOf(
+                youTubePlaylists = emptyList(),
+                localPlaylists = emptyList(),
+                savedCollections = emptyList(),
+                recentlyAdded = listOf(recentSong),
+                allSongs = listOf(olderSong, recentSong),
+            )
+
+        assertEquals(listOf("v2", "v1"), data.songs.map { it.id })
+        assertEquals("Older", data.songs.first().title)
+        assertTrue(data.songs.first().downloaded)
+    }
+
+    @Test
+    fun `artists merge followed artists with recently added without duplicates`() {
+        val followed = ArtistEntity(channelId = "UC1", name = "Followed Band", thumbnails = "f.jpg")
+        val recent = ArtistEntity(channelId = "UC2", name = "Recent Act", thumbnails = "r.jpg")
+
+        val data =
+            libraryDataOf(
+                youTubePlaylists = emptyList(),
+                localPlaylists = emptyList(),
+                savedCollections = emptyList(),
+                recentlyAdded = listOf(recent, followed),
+                followedArtists = listOf(followed),
+            )
+
+        assertEquals(listOf("UC1", "UC2"), data.artists.map { it.id })
+        assertEquals(MediaKind.ARTIST, data.artists.first().kind)
+    }
+
     private fun playlistsResult(
         id: String,
         title: String,

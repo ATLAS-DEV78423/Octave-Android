@@ -125,4 +125,42 @@ class ArtworkPaletteTest {
         val red = ArtworkPalette.build(listOf(PaletteSwatch(anotherVivid)))
         assertNotEquals(blue.backgroundTop, red.backgroundTop)
     }
+
+    @Test
+    fun lightBuildStaysLightWithADarkEnoughAccent() {
+        val palette = ArtworkPalette.build(listOf(PaletteSwatch(vivid)), isDark = false)
+        assertTrue(palette.backgroundTop.luminance() > 0.7f, "light backgroundTop must stay light, was ${palette.backgroundTop.luminance()}")
+        assertTrue(palette.backgroundBottom.luminance() > 0.7f, "light backgroundBottom must stay light")
+        assertTrue(palette.accent.luminance() < 0.45f, "accent must read on a light background")
+        assertTrue(palette.glassTint.alpha in 0.14f..0.22f, "glass tint alpha is 14–22%")
+    }
+
+    @Test
+    fun lightImmersiveLightensTheDominantInsteadOfDarkeningIt() {
+        val palette = ArtworkPalette.buildImmersive(listOf(PaletteSwatch(vivid)), dominant = vivid, isDark = false)
+        assertTrue(palette.backgroundTop.luminance() > vivid.luminance(), "immersive light background must be lighter than the cover")
+    }
+
+    @Test
+    fun lightNeutralIsLightAndNeutralForFollowsTheMode() {
+        assertTrue(ArtworkPalette.neutralLight.backgroundTop.luminance() > 0.7f)
+        assertTrue(ArtworkPalette.neutralLight.isNeutral)
+        assertEquals(ArtworkPalette.neutral, ArtworkPalette.neutralFor(isDark = true))
+        assertEquals(ArtworkPalette.neutralLight, ArtworkPalette.neutralFor(isDark = false))
+        assertTrue(ArtworkPalette.build(emptyList(), isDark = false).isNeutral)
+        assertTrue(ArtworkPalette.build(emptyList(), isDark = false).backgroundTop.luminance() > 0.7f)
+    }
+
+    @Test
+    fun lightOctaveTextClearsContrastOnLightBackgrounds() {
+        val palette = ArtworkPalette.build(listOf(PaletteSwatch(vivid)), isDark = false)
+        val colors = octaveColors(palette, isDark = false)
+        assertTrue(ArtworkPalette.contrastRatio(colors.onBackground, palette.backgroundTop) >= 4.5f, "text on backgroundTop")
+        assertTrue(ArtworkPalette.contrastRatio(colors.onBackground, palette.backgroundBottom) >= 4.5f, "text on backgroundBottom")
+        assertTrue(ArtworkPalette.contrastRatio(colors.onAccent, palette.accent) >= 4.5f, "text on accent")
+
+        val neutralColors = octaveColors(ArtworkPalette.neutralLight, isDark = false)
+        assertTrue(ArtworkPalette.contrastRatio(neutralColors.onBackground, ArtworkPalette.neutralLight.backgroundTop) >= 4.5f)
+        assertTrue(ArtworkPalette.contrastRatio(neutralColors.onAccent, ArtworkPalette.neutralLight.accent) >= 4.5f)
+    }
 }

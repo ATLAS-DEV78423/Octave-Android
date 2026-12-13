@@ -34,8 +34,8 @@ import com.maxrave.simpmusic.ui.octave.OctaveSpacing
 import com.maxrave.simpmusic.ui.octave.OctaveTheme
 
 /**
- * Genre page (design spec §8.1): hero, then top albums, playlists and new releases.
- * Opened from the genre grid on Search.
+ * Genre page (design spec §8.1): hero, then the shelves YouTube returned for this
+ * mood/genre, titled as localised there. Opened from the genre grid on Search.
  */
 @Composable
 fun OctaveGenreScreen(
@@ -47,9 +47,8 @@ fun OctaveGenreScreen(
     modifier: Modifier = Modifier,
     artworkUrl: String? = null,
     description: String? = null,
-    topAlbums: List<MediaCard> = emptyList(),
-    playlists: List<MediaCard> = emptyList(),
-    newReleases: List<MediaCard> = emptyList(),
+    sections: List<GenreSection> = emptyList(),
+    loading: Boolean = false,
     bottomPadding: Dp = 0.dp,
 ) {
     val colors = OctaveTheme.colors
@@ -112,22 +111,16 @@ fun OctaveGenreScreen(
             }
         }
 
-        if (topAlbums.isEmpty() && playlists.isEmpty() && newReleases.isEmpty()) {
+        if (sections.isEmpty()) {
             item {
                 OctaveEmptyState(
-                    title = "Nothing in $title yet",
-                    message = "This genre fills in when the feed loads.",
+                    title = if (loading) "Loading $title" else "Nothing in $title yet",
+                    message = if (loading) "Fetching this genre." else "This genre fills in when the feed loads.",
                 )
             }
         }
-        if (topAlbums.isNotEmpty()) {
-            item { OctaveCardShelf(title = "Top albums", cards = topAlbums, onOpen = onOpenCard) }
-        }
-        if (playlists.isNotEmpty()) {
-            item { OctaveCardShelf(title = "Playlists", cards = playlists, onOpen = onOpenCard) }
-        }
-        if (newReleases.isNotEmpty()) {
-            item { OctaveCardShelf(title = "New releases", cards = newReleases, onOpen = onOpenCard) }
+        sections.forEach { section ->
+            item { OctaveCardShelf(title = section.title, cards = section.cards, onOpen = onOpenCard) }
         }
     }
 }

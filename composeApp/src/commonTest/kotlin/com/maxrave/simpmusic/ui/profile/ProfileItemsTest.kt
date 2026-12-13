@@ -26,6 +26,15 @@ class ProfileItemsTest {
     }
 
     @Test
+    fun mixFollowsSignInAndAnalyticsFollowsLocalTracking() {
+        assertEquals(false, ProfileUi(name = null, signedIn = false).showMixForYou)
+        assertEquals(true, ProfileUi(name = null, signedIn = true).showMixForYou)
+        assertEquals(false, ProfileUi(name = null, signedIn = true).showAnalytics)
+        assertEquals(true, ProfileUi(name = null, signedIn = true, localTrackingEnabled = true).showAnalytics)
+        assertEquals(true, ProfileUi(name = null, signedIn = false, localTrackingEnabled = true).showAnalytics)
+    }
+
+    @Test
     fun aGuestIsNotSignedIn() {
         val guest = ProfileUi(name = null, signedIn = false)
         assertEquals(false, guest.signedIn)

@@ -19,14 +19,17 @@ import com.maxrave.simpmusic.ui.media.MediaTrack
  * resolved here so the screen stays a pure function of [LibraryData].
  *
  * Sources overlap (a favourite playlist is also a recently added one), so cards are
- * de-duplicated by id. Artists only exist in the "recently added" feed today, which
- * is why the Artists filter starts empty until the user has history.
+ * de-duplicated by id. Songs and artists merge their dedicated sources (every song row,
+ * followed artists) with the recently-added feed, which alone used to leave both filters
+ * empty until the user had history.
  */
 fun libraryDataOf(
     youTubePlaylists: List<PlaylistsResult>,
     localPlaylists: List<LocalPlaylistEntity>,
     savedCollections: List<PlaylistType>,
     recentlyAdded: List<RecentlyType>,
+    allSongs: List<SongEntity> = emptyList(),
+    followedArtists: List<ArtistEntity> = emptyList(),
 ): LibraryData {
     val playlists =
         (
@@ -47,9 +50,14 @@ fun libraryDataOf(
         ).distinctBy { it.id }
 
     val artists =
-        recentlyAdded.filterIsInstance<ArtistEntity>().map { it.toMediaCard() }.distinctBy { it.id }
+        (followedArtists + recentlyAdded.filterIsInstance<ArtistEntity>())
+            .map { it.toMediaCard() }
+            .distinctBy { it.id }
 
-    val songs = recentlyAdded.filterIsInstance<SongEntity>().map { it.toMediaTrack() }.distinctBy { it.id }
+    val songs =
+        (allSongs + recentlyAdded.filterIsInstance<SongEntity>())
+            .map { it.toMediaTrack() }
+            .distinctBy { it.id }
 
     return LibraryData(
         playlists = playlists,

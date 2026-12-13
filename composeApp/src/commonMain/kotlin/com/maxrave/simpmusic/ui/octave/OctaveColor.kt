@@ -31,7 +31,11 @@ fun octaveColors(
     palette: OctavePalette,
     isDark: Boolean = true,
 ): OctaveColors {
-    val text = ArtworkPalette.readableText(palette.backgroundTop, ArtworkPalette.NEAR_WHITE)
+    val text =
+        ArtworkPalette.readableText(
+            palette.backgroundTop,
+            if (isDark) ArtworkPalette.NEAR_WHITE else Color(0xFF1C1C1E),
+        )
     val onAccent =
         ArtworkPalette.readableText(
             palette.accent,
@@ -47,7 +51,7 @@ fun octaveColors(
         onBackground = text,
         onBackgroundSecondary = text.copy(alpha = 0.70f),
         scrim = Color.Black.copy(alpha = 0.18f),
-        rim = Color.White.copy(alpha = 0.55f),
+        rim = (if (isDark) Color.White else Color.Black).copy(alpha = if (isDark) 0.55f else 0.12f),
         shadow = Color.Black.copy(alpha = 0.18f),
         isNeutral = palette.isNeutral,
     )

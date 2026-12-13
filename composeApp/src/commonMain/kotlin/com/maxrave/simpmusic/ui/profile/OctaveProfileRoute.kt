@@ -14,13 +14,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.domain.manager.DataStoreManager
+import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.AppLogDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.CreditDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.SettingsDestination
+import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.login.LoginDestination
 import com.maxrave.simpmusic.ui.octave.ArtworkPalette
 import com.maxrave.simpmusic.ui.octave.GlassTier
 import com.maxrave.simpmusic.ui.octave.OctaveTheme
+import com.maxrave.simpmusic.ui.octave.isDarkAppTheme
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import org.koin.compose.koinInject
@@ -42,17 +46,21 @@ fun OctaveProfileRoute(
 ) {
     val accountInfo by homeViewModel.accountInfo.collectAsStateWithLifecycle()
     val signedIn by sharedViewModel.isUserLoggedInFlow().collectAsStateWithLifecycle(initialValue = false)
+    val localTracking by
+        sharedViewModel.getLocalTrackingEnabled().collectAsStateWithLifecycle(initialValue = DataStoreManager.FALSE)
 
     val profile =
-        remember(accountInfo, signedIn) {
+        remember(accountInfo, signedIn, localTracking) {
             ProfileUi(
                 name = accountInfo?.first,
                 signedIn = signedIn,
                 avatarUrl = accountInfo?.second,
+                localTrackingEnabled = localTracking == DataStoreManager.TRUE,
             )
         }
 
-    OctaveTheme(palette = ArtworkPalette.neutral, isDark = true) {
+    val isDark = isDarkAppTheme()
+    OctaveTheme(palette = ArtworkPalette.neutralFor(isDark), isDark = isDark) {
         val colors = OctaveTheme.colors
         Box(
             modifier =
@@ -70,6 +78,8 @@ fun OctaveProfileRoute(
                 onOpenAccount = { navController.navigate(LoginDestination) },
                 onOpenAbout = { navController.navigate(CreditDestination) },
                 onOpenLogs = { navController.navigate(AppLogDestination) },
+                onOpenMixForYou = { navController.navigate(MixForYouDestination) },
+                onOpenAnalytics = { navController.navigate(AnalyticsDestination) },
             )
         }
     }

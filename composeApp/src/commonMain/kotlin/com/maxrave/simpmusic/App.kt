@@ -104,8 +104,11 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.navigation.graph.AppNavigationGraph
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.maxrave.simpmusic.ui.octave.GlassTier
-import com.maxrave.simpmusic.ui.player.OctaveNowPlayingSheet
+import com.maxrave.simpmusic.ui.octave.OctaveMiniPlayerBar
 import com.maxrave.simpmusic.ui.screen.MiniPlayer
 import com.maxrave.simpmusic.ui.screen.other.UnofficialBuildScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreen
@@ -821,6 +824,27 @@ fun App(
                                     }
                                     if (!isDesktopShell) {
                                         tabletMiniPlayer(Modifier.padding(innerPadding).align(Alignment.BottomCenter))
+                                        // The Octave shell carries its mini player inside its own page;
+                                        // every pushed destination (search results, detail, profile)
+                                        // has no chrome, so the same bar floats over it here. On the
+                                        // shell destination itself this stays hidden to avoid two bars.
+                                        if (useOctavePhone &&
+                                            isShowMiniPlayer &&
+                                            !isInFullscreen &&
+                                            navBackStackEntry?.destination?.hierarchy?.any {
+                                                it.hasRoute(OctaveDestination::class)
+                                            } != true
+                                        ) {
+                                            OctaveMiniPlayerBar(
+                                                sharedViewModel = viewModel,
+                                                backdrop = backdrop,
+                                                tier = GlassTier.FLAT,
+                                                onOpenNowPlaying = { isShowNowPlaylistScreen = true },
+                                                modifier =
+                                                    Modifier.align(Alignment.BottomCenter)
+                                                        .windowInsetsPadding(WindowInsets.navigationBars),
+                                            )
+                                        }
                                     }
                                 }
                             }

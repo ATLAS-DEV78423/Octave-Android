@@ -100,6 +100,9 @@ fun OctaveShell(
     onShuffleLocal: () -> Unit = {},
     audioAccessGranted: Boolean = false,
     onRequestAudioAccess: () -> Unit = {},
+    onLoadMoreHome: (() -> Unit)? = null,
+    onPlayHomeSong: ((com.maxrave.simpmusic.ui.home.HomeCard) -> Unit)? = null,
+    pinnedItems: List<SpotlightItem> = emptyList(),
 ) {
     var tab by rememberSaveable { mutableStateOf(OctaveTab.SPOTLIGHT.name) }
     val selected = OctaveTab.valueOf(tab)
@@ -115,7 +118,11 @@ fun OctaveShell(
             animationSpec = tween(OctaveMotion.quickMs, easing = OctaveMotion.enterEasing),
             label = "miniPlayerSpace",
         )
-    val bottomSpace = dockSpace + miniPlayerSpaceAnimated
+    // The dock column sits on the navigation-bar inset, so the pages must reserve that too —
+    // reserving only the pills left the last ~24dp (and the Spotlight actions row) under them.
+    val navBarSpace =
+        with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val bottomSpace = dockSpace + miniPlayerSpaceAnimated + navBarSpace
     // The slot is replaced by null when nothing plays; keep the last pill composed through the
     // exit animation instead of vanishing mid-shrink.
     var shownMiniPlayer by remember { mutableStateOf(miniPlayer) }
@@ -171,6 +178,8 @@ fun OctaveShell(
                         onOpenSettings = onOpenSettings,
                         modifier = Modifier.fillMaxSize(),
                         bottomPadding = bottomSpace,
+                        onLoadMore = onLoadMoreHome,
+                        onPlaySong = onPlayHomeSong,
                     )
 
                 OctaveTab.LIBRARY ->
@@ -221,6 +230,7 @@ fun OctaveShell(
                         },
                         onPlay = onPlay,
                         onShuffle = onShuffle,
+                        pinnedItems = pinnedItems,
                         modifier = Modifier.fillMaxSize().padding(bottom = bottomSpace),
                     )
                 }
@@ -268,8 +278,8 @@ fun OctaveShell(
     }
 }
 
-/** Room the dock takes at the bottom of a page. */
-private val dockSpace = 64.dp
+/** Room the dock takes at the bottom of a page: the pill plus its vertical lift. */
+private val dockSpace = OctaveSize.dockHeight + OctaveSize.dockLift * 2
 
-/** Room the mini player adds above the dock (56dp pill + its gap). */
-private val miniPlayerSpace = 64.dp
+/** Room the mini player adds above the dock: the pill plus the bar's vertical padding. */
+private val miniPlayerSpace = OctaveSize.miniPlayerHeight + 8.dp

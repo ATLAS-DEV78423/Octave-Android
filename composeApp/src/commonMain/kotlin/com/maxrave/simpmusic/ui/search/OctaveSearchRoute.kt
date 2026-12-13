@@ -24,7 +24,12 @@ import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
 import com.maxrave.domain.data.model.searchResult.songs.SongsResult
 import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
+import androidx.compose.ui.unit.dp
+import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.utils.toTrack
+import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.simpmusic.ui.genre.OctaveGenreScreen
+import com.maxrave.simpmusic.ui.genre.toGenreSections
 import com.maxrave.simpmusic.ui.media.MediaCard
 import com.maxrave.simpmusic.ui.media.MediaKind
 import com.maxrave.simpmusic.ui.media.MediaTrack
@@ -32,13 +37,19 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.AlbumDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.octave.ArtworkPalette
+import com.maxrave.simpmusic.ui.octave.GlassTier
 import com.maxrave.simpmusic.ui.octave.OctaveTheme
+import com.maxrave.simpmusic.ui.octave.isDarkAppTheme
 import com.maxrave.simpmusic.ui.octave.SearchFilter
 import com.maxrave.simpmusic.ui.octave.SearchUiState
+import com.maxrave.simpmusic.viewModel.HomeViewModel
+import com.maxrave.simpmusic.viewModel.MoodViewModel
 import com.maxrave.simpmusic.viewModel.SearchScreenState
 import com.maxrave.simpmusic.viewModel.SearchScreenUIState
 import com.maxrave.simpmusic.viewModel.SearchViewModel
+import com.maxrave.simpmusic.viewModel.SharedViewModel
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The dock's search field, carried through to the page: the query typed in the
@@ -50,11 +61,37 @@ import org.koin.compose.koinInject
 fun OctaveSearchRoute(
     navController: NavController,
     initialQuery: String,
+    backdrop: PlatformBackdrop? = null,
+    tier: GlassTier = GlassTier.FLAT,
+    sharedViewModel: SharedViewModel? = null,
     searchViewModel: SearchViewModel = koinInject(),
+    homeViewModel: HomeViewModel = koinViewModel(),
+    moodViewModel: MoodViewModel = koinViewModel(),
 ) {
     val screenState by searchViewModel.searchScreenState.collectAsStateWithLifecycle()
     val uiState by searchViewModel.searchScreenUIState.collectAsStateWithLifecycle()
     val history by searchViewModel.searchHistory.collectAsStateWithLifecycle()
+    val chart by homeViewModel.chart.collectAsStateWithLifecycle()
+    val moodAndGenres by searchViewModel.moodAndGenres.collectAsStateWithLifecycle()
+    val moodArtwork by searchViewModel.moodArtwork.collectAsStateWithLifecycle()
+    val moodObject by moodViewModel.moodsMomentObject.collectAsStateWithLifecycle()
+    val moodLoading by moodViewModel.loading.collectAsStateWithLifecycle()
+
+    // The genre page opened from the idle grid, held in-route: it is a shelf detail of this
+    // page, not a destination of its own. Null shows the search page itself.
+    var genreParams by rememberSaveable { mutableStateOf<String?>(null) }
+    var genreTitle by rememberSaveable { mutableStateOf("") }
+
+    val charts = remember(chart) { chart.toChartCards() }
+    val genres = remember(moodAndGenres, moodArtwork) { moodAndGenres.toGenreCards(moodArtwork) }
+
+    LaunchedEffect(genreParams) {
+        val params = genreParams
+        if (params != null) {
+            moodViewModel.getMood(params)
+            searchViewModel.loadMoodArtwork(params)
+        }
+    }
 
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     var submitted by rememberSaveable { mutableStateOf(initialQuery.isNotBlank()) }
@@ -86,7 +123,8 @@ fun OctaveSearchRoute(
             recents = history,
         )
 
-    OctaveTheme(palette = ArtworkPalette.neutral, isDark = true) {
+    val isDark = isDarkAppTheme()
+    OctaveTheme(palette = ArtworkPalette.neutralFor(isDark), isDark = isDark) {
         val colors = OctaveTheme.colors
         Box(
             modifier =
@@ -96,7 +134,52 @@ fun OctaveSearchRoute(
                         Brush.verticalGradient(listOf(colors.backgroundTop, colors.backgroundBottom)),
                     ).windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            OctaveSearchScreen(
+            val openGenreParams = genreParams
+            if (openGenreParams != null && backdrop != null) {
+                OctaveGenreScreen(
+                    title = genreTitle,
+                    backdrop = backdrop,
+                    tier = tier,
+                    onBack = { genreParams = null },
+                    onOpenCard = { card ->
+                        when (card.kind) {
+                            MediaKind.ALBUM -> navController.navigate(AlbumDestination(card.id))
+                            MediaKind.ARTIST -> navController.navigate(ArtistDestination(card.id))
+                            MediaKind.PLAYLIST -> navController.navigate(PlaylistDestination(card.id))
+                            MediaKind.SONG ->
+                                sharedViewModel?.loadMediaItem(
+                                    SongEntity(
+                                        videoId = card.id,
+                                        artistName =
+                                            card.subtitle
+                                                ?.split(", ")
+                                                ?.map { it.trim() }
+                                                ?.filter { it.isNotEmpty() },
+                                        duration = "",
+                                        durationSeconds = 0,
+                                        isAvailable = true,
+                                        isExplicit = false,
+                                        likeStatus = "INDIFFERENT",
+                                        thumbnails = card.artworkUrl,
+                                        title = card.title,
+                                        videoType = "",
+                                        category = null,
+                                        resultType = null,
+                                    ),
+                                    Config.SONG_CLICK,
+                                )
+
+                            else -> Unit
+                        }
+                    },
+                    sections = if (moodLoading) emptyList() else moodObject.toGenreSections(),
+                    loading = moodLoading,
+                    artworkUrl = moodArtwork[openGenreParams],
+                    bottomPadding = 72.dp,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                OctaveSearchScreen(
                 state = state,
                 results = results,
                 onQueryChange = { value ->
@@ -119,11 +202,18 @@ fun OctaveSearchRoute(
                 onFilterChange = { filter -> filterName = filter.name },
                 onForgetRecent = { searchViewModel.deleteSearchHistory() },
                 onOpenCard = { card ->
-                    when (card.kind) {
-                        MediaKind.ALBUM -> navController.navigate(AlbumDestination(card.id))
-                        MediaKind.ARTIST -> navController.navigate(ArtistDestination(card.id))
-                        MediaKind.PLAYLIST -> navController.navigate(PlaylistDestination(card.id))
-                        else -> Unit
+                    // Genre tiles carry mood params as their id, not a browse id: they open
+                    // the genre page above instead of a destination.
+                    if (card.id.startsWith(GENRE_ID_PREFIX)) {
+                        genreTitle = card.title
+                        genreParams = card.id.removePrefix(GENRE_ID_PREFIX)
+                    } else {
+                        when (card.kind) {
+                            MediaKind.ALBUM -> navController.navigate(AlbumDestination(card.id))
+                            MediaKind.ARTIST -> navController.navigate(ArtistDestination(card.id))
+                            MediaKind.PLAYLIST -> navController.navigate(PlaylistDestination(card.id))
+                            else -> Unit
+                        }
                     }
                 },
                 onPlayTrack = { track ->
@@ -148,7 +238,11 @@ fun OctaveSearchRoute(
                 loading = submitted && uiState is SearchScreenUIState.Loading,
                 error = submitted && uiState is SearchScreenUIState.Error,
                 onRetry = { if (query.isNotBlank()) searchViewModel.searchAll(query) },
-            )
+                charts = charts,
+                genres = genres,
+                bottomPadding = 72.dp,
+                )
+            }
         }
     }
 }

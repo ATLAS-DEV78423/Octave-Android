@@ -46,6 +46,20 @@ object ArtworkPalette {
             isNeutral = true,
         )
 
+    /** The light-mode neutral: same seed, light grounds, an accent that reads on them. */
+    val neutralLight =
+        OctavePalette(
+            seed = NEUTRAL_SEED,
+            secondary = NEUTRAL_SEED,
+            backgroundTop = NEAR_WHITE,
+            backgroundBottom = Color(0xFFE8E8EB),
+            glassTint = NEUTRAL_SEED.copy(alpha = 0.18f),
+            accent = lerp(NEUTRAL_SEED, Color.Black, 0.35f),
+            isNeutral = true,
+        )
+
+    fun neutralFor(isDark: Boolean): OctavePalette = if (isDark) neutral else neutralLight
+
     private const val MIN_CHROMA = 0.10f
     private const val VIVID_CHROMA = 0.28f
     private const val MUTED_CHROMA = 0.08f
@@ -73,24 +87,38 @@ object ArtworkPalette {
     fun build(
         swatches: List<PaletteSwatch>,
         fallback: Color = NEUTRAL_SEED,
+        isDark: Boolean = true,
     ): OctavePalette {
         val seed = pickSeed(swatches, fallback)
         if (seed == NEUTRAL_SEED) {
-            return neutral
+            return neutralFor(isDark)
         }
         val secondary = pickSeed(swatches.filter { it.color != seed }, fallback = seed)
-        return OctavePalette(
-            seed = seed,
-            secondary = secondary,
-            // Background gradient: seed at tone 8–14, softened with the second swatch.
-            backgroundTop = lerp(seed, Color.Black, 0.88f),
-            backgroundBottom = lerp(secondary, Color.Black, 0.93f),
-            // Glass tint: seed at tone 30–40, at 14–22% alpha.
-            glassTint = lerp(seed, Color.Black, 0.62f).copy(alpha = 0.18f),
-            // Accent: tone 70–80, bright enough for a filled Play pill.
-            accent = lerp(seed, Color.White, 0.55f),
-            isNeutral = false,
-        )
+        return if (isDark) {
+            OctavePalette(
+                seed = seed,
+                secondary = secondary,
+                // Background gradient: seed at tone 8–14, softened with the second swatch.
+                backgroundTop = lerp(seed, Color.Black, 0.88f),
+                backgroundBottom = lerp(secondary, Color.Black, 0.93f),
+                // Glass tint: seed at tone 30–40, at 14–22% alpha.
+                glassTint = lerp(seed, Color.Black, 0.62f).copy(alpha = 0.18f),
+                // Accent: tone 70–80, bright enough for a filled Play pill.
+                accent = lerp(seed, Color.White, 0.55f),
+                isNeutral = false,
+            )
+        } else {
+            OctavePalette(
+                seed = seed,
+                secondary = secondary,
+                // Light mirror of the dark tones: seed at tone 90+, accent darkened to read on it.
+                backgroundTop = lerp(seed, Color.White, 0.88f),
+                backgroundBottom = lerp(secondary, Color.White, 0.93f),
+                glassTint = lerp(seed, Color.White, 0.62f).copy(alpha = 0.18f),
+                accent = lerp(seed, Color.Black, 0.30f),
+                isNeutral = false,
+            )
+        }
     }
 
     /**
@@ -101,23 +129,26 @@ object ArtworkPalette {
     fun buildImmersive(
         swatches: List<PaletteSwatch>,
         dominant: Color? = null,
+        isDark: Boolean = true,
     ): OctavePalette {
         val seed = pickSeed(swatches)
-        if (seed == NEUTRAL_SEED) return neutral
+        if (seed == NEUTRAL_SEED) return neutralFor(isDark)
         val base = dominant?.takeIf { isUsable(it) } ?: seed
         val secondary = pickSeed(swatches.filter { it.color != seed }, fallback = seed)
         val luminance = 0.299f * base.red + 0.587f * base.green + 0.114f * base.blue
         // Darkened only this much: the previous 0.35 + 0.45*luma gradient read as plain
         // black-green on colourful covers, so the page looked unthemed. readableText()
         // re-picks the text colour against whatever this produces, so contrast holds.
-        val darken = 0.22f + 0.38f * luminance
+        // Light mode mirrors it towards white instead of black.
+        val shift = 0.22f + 0.38f * luminance
+        val towards = if (isDark) Color.Black else Color.White
         return OctavePalette(
             seed = seed,
             secondary = secondary,
-            backgroundTop = lerp(base, Color.Black, darken),
-            backgroundBottom = lerp(secondary, Color.Black, (darken + 0.18f).coerceAtMost(0.92f)),
-            glassTint = lerp(base, Color.Black, 0.45f).copy(alpha = 0.28f),
-            accent = lerp(seed, Color.White, 0.35f),
+            backgroundTop = lerp(base, towards, shift),
+            backgroundBottom = lerp(secondary, towards, (shift + 0.18f).coerceAtMost(0.92f)),
+            glassTint = lerp(base, towards, 0.45f).copy(alpha = 0.28f),
+            accent = if (isDark) lerp(seed, Color.White, 0.35f) else lerp(seed, Color.Black, 0.25f),
             isNeutral = false,
         )
     }

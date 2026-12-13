@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.maxrave.domain.data.model.browse.album.Track
+import com.maxrave.domain.repository.SongRepository
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.ui.icon.ArrowBackIosNew
 import com.maxrave.simpmusic.ui.icon.SimpIcons
@@ -30,6 +32,7 @@ import com.maxrave.simpmusic.ui.octave.OctaveEmptyState
 import com.maxrave.simpmusic.ui.octave.OctaveGlassIconButton
 import com.maxrave.simpmusic.ui.octave.OctaveSpacing
 import com.maxrave.simpmusic.ui.octave.OctaveTheme
+import com.maxrave.simpmusic.ui.octave.isDarkAppTheme
 import com.maxrave.simpmusic.ui.octave.rememberArtworkPalette
 import com.maxrave.simpmusic.viewModel.AlbumViewModel
 import com.maxrave.simpmusic.viewModel.LocalPlaylistState
@@ -81,6 +84,12 @@ fun OctaveAlbumRoute(
             )
         }
 
+    val albumSongRepository: SongRepository = koinInject()
+    val albumTrackIds = remember(uiState.listTrack) { uiState.listTrack.map { it.videoId } }
+    val albumStoredSongs by
+        remember(albumTrackIds) { albumSongRepository.getSongsByListVideoId(albumTrackIds) }
+            .collectAsState(initial = emptyList())
+
     DetailPage(
         loading = loadState == LocalPlaylistState.PlaylistLoadState.Loading,
         error = loadState == LocalPlaylistState.PlaylistLoadState.Error,
@@ -109,6 +118,12 @@ fun OctaveAlbumRoute(
             },
             playingTrackId = playingVideoId.takeIf { it.isNotEmpty() },
             modifier = Modifier.fillMaxSize(),
+            onDownload = { viewModel.downloadFullAlbum() },
+            downloadState = uiState.downloadState,
+            trackDownloadStates =
+                remember(albumStoredSongs) {
+                    albumStoredSongs.associate { it.videoId to it.downloadState }
+                },
         )
     }
 }
@@ -167,6 +182,13 @@ fun OctavePlaylistRoute(
             )
         }
 
+    val playlistSongRepository: SongRepository = koinInject()
+    val playlistTrackIds = remember(tracks) { tracks.map { it.videoId } }
+    val playlistStoredSongs by
+        remember(playlistTrackIds) { playlistSongRepository.getSongsByListVideoId(playlistTrackIds) }
+            .collectAsState(initial = emptyList())
+    val playlistDownloadState by viewModel.downloadState.collectAsStateWithLifecycle()
+
     DetailPage(
         loading = uiState is PlaylistUIState.Loading && cached == null && data == null,
         error = uiState is PlaylistUIState.Error && cached == null && data == null,
@@ -193,6 +215,12 @@ fun OctavePlaylistRoute(
             onPlayTrack = { track -> viewModel.onUIEvent(PlaylistUIEvent.ItemClick(track.id)) },
             playingTrackId = playingVideoId.takeIf { it.isNotEmpty() },
             modifier = Modifier.fillMaxSize(),
+            onDownload = { viewModel.onUIEvent(PlaylistUIEvent.Download) },
+            downloadState = playlistDownloadState,
+            trackDownloadStates =
+                remember(playlistStoredSongs) {
+                    playlistStoredSongs.associate { it.videoId to it.downloadState }
+                },
         )
     }
 }
@@ -212,8 +240,9 @@ private fun DetailPage(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val palette = rememberArtworkPalette(artworkUrl)
-    OctaveTheme(palette = palette, isDark = true) {
+    val isDark = isDarkAppTheme()
+    val palette = rememberArtworkPalette(artworkUrl, isDark)
+    OctaveTheme(palette = palette, isDark = isDark) {
         val colors = OctaveTheme.colors
         Box(
             modifier =

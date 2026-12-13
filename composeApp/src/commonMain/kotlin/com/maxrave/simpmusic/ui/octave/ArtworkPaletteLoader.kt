@@ -30,10 +30,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * [ArtworkPalette.neutral].
  */
 @Composable
-fun rememberArtworkPalette(artworkUrl: String?): OctavePalette {
+fun rememberArtworkPalette(
+    artworkUrl: String?,
+    isDark: Boolean = true,
+): OctavePalette {
     val url = artworkUrl?.takeIf { it.isNotBlank() }
+    val fallback = ArtworkPalette.neutralFor(isDark)
+    val targetKey = "$url|$isDark"
     val paletteState = rememberPaletteState()
-    var palette by remember { mutableStateOf(ArtworkPalette.neutral) }
+    var palette by remember(isDark) { mutableStateOf(fallback) }
     var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
     var generatedFor by remember(url) { mutableStateOf<String?>(null) }
 
@@ -49,29 +54,29 @@ fun rememberArtworkPalette(artworkUrl: String?): OctavePalette {
         modifier = Modifier.size(1.dp),
     )
 
-    LaunchedEffect(bitmap, url) {
+    LaunchedEffect(bitmap, url, isDark) {
         val image = bitmap
         if (url == null) {
-            palette = ArtworkPalette.neutral
+            palette = fallback
             generatedFor = null
-        } else if (image != null && generatedFor != url) {
+        } else if (image != null && generatedFor != targetKey) {
             // Mark the target before generating so the palette collector accepts it.
-            generatedFor = url
+            generatedFor = targetKey
             paletteState.generate(image)
         }
     }
 
-    LaunchedEffect(paletteState, url) {
+    LaunchedEffect(paletteState, url, isDark) {
         snapshotFlow { paletteState.palette }
             .distinctUntilChanged()
             .collectLatest { extracted ->
                 palette =
                     when {
-                        url == null -> ArtworkPalette.neutral
+                        url == null -> fallback
                         // Ignore the previous cover's palette while the new bitmap loads.
-                        generatedFor != url -> ArtworkPalette.neutral
-                        extracted == null -> ArtworkPalette.neutral
-                        else -> ArtworkPalette.from(extracted)
+                        generatedFor != targetKey -> fallback
+                        extracted == null -> fallback
+                        else -> ArtworkPalette.from(extracted, isDark)
                     }
             }
     }
@@ -79,7 +84,10 @@ fun rememberArtworkPalette(artworkUrl: String?): OctavePalette {
     return palette
 }
 
-private fun ArtworkPalette.from(palette: Palette): OctavePalette {
+private fun ArtworkPalette.from(
+    palette: Palette,
+    isDark: Boolean,
+): OctavePalette {
     val vivid = palette.getColorFromPalette()
     val dominant = palette.getDominantColor(0).takeIf { it != 0 }?.let(::Color)
     val swatches =
@@ -87,5 +95,5 @@ private fun ArtworkPalette.from(palette: Palette): OctavePalette {
             vivid.takeIf { it != Color.Black }?.let(::PaletteSwatch),
             dominant?.let(::PaletteSwatch),
         )
-    return if (swatches.isEmpty()) neutral else buildImmersive(swatches, dominant)
+    return if (swatches.isEmpty()) neutralFor(isDark) else buildImmersive(swatches, dominant, isDark = isDark)
 }

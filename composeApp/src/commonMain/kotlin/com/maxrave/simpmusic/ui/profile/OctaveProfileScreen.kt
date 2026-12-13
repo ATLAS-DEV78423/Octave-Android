@@ -53,6 +53,8 @@ fun OctaveProfileScreen(
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenLogs: (() -> Unit)? = null,
+    onOpenMixForYou: (() -> Unit)? = null,
+    onOpenAnalytics: (() -> Unit)? = null,
     appVersion: String? = null,
     bottomPadding: Dp = 0.dp,
 ) {
@@ -151,6 +153,31 @@ fun OctaveProfileScreen(
                     subtitle = "Playlists, likes and your library follow the account",
                     onClick = onOpenAccount,
                 )
+            }
+        }
+
+        // The gated listening pages: Mix for You needs a sign-in, Analytics needs local
+        // tracking — the same gates the old bottom-bar tabs used, now reachable on a phone.
+        val showMix = profile.showMixForYou && onOpenMixForYou != null
+        val showAnalytics = profile.showAnalytics && onOpenAnalytics != null
+        if (showMix || showAnalytics) {
+            item { GroupLabel("Listening") }
+            item {
+                Group(backdrop = backdrop, tier = tier) {
+                    var firstRow = true
+                    if (showMix) {
+                        ProfileRow(
+                            title = "Mix for You",
+                            subtitle = "Made from your YouTube listening",
+                            onClick = { onOpenMixForYou?.invoke() },
+                        )
+                        firstRow = false
+                    }
+                    if (showAnalytics) {
+                        if (!firstRow) Divider()
+                        ProfileRow(title = "Analytics", subtitle = "Your listening stats", onClick = { onOpenAnalytics?.invoke() })
+                    }
+                }
             }
         }
 
