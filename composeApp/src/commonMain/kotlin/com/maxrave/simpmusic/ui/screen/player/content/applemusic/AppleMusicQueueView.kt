@@ -279,6 +279,7 @@ internal fun AppleMusicQueueView(
                         SongFullWidthItems(
                             track = track,
                             isPlaying = false,
+                            shouldShowDragHandle = true,
                             modifier = Modifier.fillMaxWidth(),
                             onClickListener = { videoId ->
                                 if (videoId == track.videoId) actions.onSeekToQueueIndex(queueIndex)
@@ -327,6 +328,7 @@ private fun AppleMusicQueuePillsRow(
     ) {
         AppleMusicQueuePill(
             icon = SimpIcons.Info,
+            contentDescription = "Info",
             active = false,
             activeContainer = activePillContainer,
             activeContent = activePillContent,
@@ -335,6 +337,7 @@ private fun AppleMusicQueuePillsRow(
         )
         AppleMusicQueuePill(
             icon = SimpIcons.PlaylistAdd,
+            contentDescription = "Add to playlist",
             active = false,
             activeContainer = activePillContainer,
             activeContent = activePillContent,
@@ -343,6 +346,7 @@ private fun AppleMusicQueuePillsRow(
         )
         AppleMusicQueuePill(
             icon = SimpIcons.Shuffle,
+            contentDescription = "Shuffle",
             active = state.controllerState.isShuffle,
             activeContainer = activePillContainer,
             activeContent = activePillContent,
@@ -351,6 +355,7 @@ private fun AppleMusicQueuePillsRow(
         )
         AppleMusicQueuePill(
             icon = if (repeatState is RepeatState.One) SimpIcons.RepeatOne else SimpIcons.Repeat,
+            contentDescription = if (repeatState is RepeatState.One) "Repeat one" else "Repeat",
             active = repeatState !is RepeatState.None,
             activeContainer = activePillContainer,
             activeContent = activePillContent,
@@ -363,6 +368,7 @@ private fun AppleMusicQueuePillsRow(
 @Composable
 private fun AppleMusicQueuePill(
     icon: ImageVector,
+    contentDescription: String,
     active: Boolean,
     activeContainer: Color,
     activeContent: Color,
@@ -383,7 +389,7 @@ private fun AppleMusicQueuePill(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = "",
+            contentDescription = contentDescription,
             tint = if (active) activeContent else Color.White,
             modifier = Modifier.size(20.dp),
         )

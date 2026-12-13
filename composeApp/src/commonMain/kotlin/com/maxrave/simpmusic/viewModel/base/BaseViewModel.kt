@@ -148,8 +148,9 @@ abstract class BaseViewModel :
     fun playLocalTracks(
         tracks: List<Track>,
         startIndex: Int = 0,
+        queueName: String = "On this device",
     ) {
-        mediaPlayerHandler.playLocalQueue(tracks, startIndex)
+        mediaPlayerHandler.playLocalQueue(tracks, startIndex, queueName)
     }
 
     private val playbackSongRepository: SongRepository by inject<SongRepository>()

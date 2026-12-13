@@ -1084,13 +1084,14 @@ fun QueueBottomSheet(
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
             shape = RectangleShape,
         ) {
-            Card(
+            // SheetSurface instead of a bare Card: same flat card when glass is off or no
+            // backdrop is recorded (the phone player), liquid glass on desktop panels.
+            SheetSurface(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .fillMaxHeight(),
-                shape = RectangleShape,
-                colors = CardDefaults.cardColors().copy(containerColor = rememberSurfaceDarkColors().container),
+                flatShape = RectangleShape,
             ) {
                 Column(
                     modifier =
@@ -1144,7 +1145,7 @@ fun QueueBottomSheet(
                             }) {
                                 Icon(
                                     imageVector = SimpIcons.KeyboardArrowDown,
-                                    contentDescription = "",
+                                    contentDescription = "Close queue",
                                     tint = rememberSurfaceDarkColors().content,
                                 )
                             }
@@ -1173,7 +1174,12 @@ fun QueueBottomSheet(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = stringResource(Res.string.queue),
+                            text =
+                                if (queue.isEmpty()) {
+                                    stringResource(Res.string.queue)
+                                } else {
+                                    "${stringResource(Res.string.queue)} · ${queue.size}"
+                                },
                             style = typo().titleMedium,
                             modifier =
                                 Modifier
@@ -1274,6 +1280,7 @@ fun QueueBottomSheet(
                                         SongFullWidthItems(
                                             track = track,
                                             isPlaying = track.videoId == songEntity?.videoId,
+                                            shouldShowDragHandle = true,
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth(),

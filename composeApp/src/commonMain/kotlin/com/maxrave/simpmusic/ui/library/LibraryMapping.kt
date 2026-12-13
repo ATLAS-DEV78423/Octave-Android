@@ -30,6 +30,7 @@ fun libraryDataOf(
     recentlyAdded: List<RecentlyType>,
     allSongs: List<SongEntity> = emptyList(),
     followedArtists: List<ArtistEntity> = emptyList(),
+    localSongs: List<MediaTrack> = emptyList(),
 ): LibraryData {
     val playlists =
         (
@@ -59,11 +60,16 @@ fun libraryDataOf(
             .map { it.toMediaTrack() }
             .distinctBy { it.id }
 
+    // Offline is everything playable without a network: the downloaded songs plus the
+    // user's own files, de-duplicated (a local track can also arrive via the feed).
+    val offline = (songs.filter { it.downloaded } + localSongs).distinctBy { it.id }
+
     return LibraryData(
         playlists = playlists,
         albums = albums,
         artists = artists,
         songs = songs,
+        offline = offline,
     )
 }
 

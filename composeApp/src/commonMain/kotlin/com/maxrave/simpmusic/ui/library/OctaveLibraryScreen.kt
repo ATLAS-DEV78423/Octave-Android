@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.ui.icon.Add
+import com.maxrave.simpmusic.ui.icon.Shuffle
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Sort
 import com.maxrave.simpmusic.ui.media.MediaCard
@@ -46,6 +47,7 @@ import com.maxrave.simpmusic.ui.octave.OctaveEmptyState
 import com.maxrave.simpmusic.ui.octave.OctaveFilterPill
 import com.maxrave.simpmusic.ui.octave.OctaveGlassIconButton
 import com.maxrave.simpmusic.ui.octave.OctaveLargeTitle
+import com.maxrave.simpmusic.ui.octave.OctavePlayButton
 import com.maxrave.simpmusic.ui.octave.OctaveRow
 import com.maxrave.simpmusic.ui.octave.OctaveShapes
 import com.maxrave.simpmusic.ui.octave.OctaveSpacing
@@ -68,6 +70,7 @@ fun OctaveLibraryScreen(
     error: Boolean = false,
     onRetry: (() -> Unit)? = null,
     onCreatePlaylist: (() -> Unit)? = null,
+    onShuffleOffline: (() -> Unit)? = null,
     bottomPadding: Dp = 0.dp,
 ) {
     val colors = OctaveTheme.colors
@@ -130,6 +133,20 @@ fun OctaveLibraryScreen(
             }
         }
 
+        // Offline's one primary action: shuffle everything available without a network
+        // (downloads and local files together) into a single truly random queue.
+        if (filter == LibraryFilter.OFFLINE && !content.isEmpty && onShuffleOffline != null) {
+            item {
+                Box(Modifier.padding(horizontal = OctaveSpacing.screenMargin, vertical = OctaveSpacing.xs)) {
+                    OctavePlayButton(
+                        text = "Shuffle",
+                        onClick = onShuffleOffline,
+                        icon = SimpIcons.Shuffle,
+                    )
+                }
+            }
+        }
+
         when {
             error ->
                 item {
@@ -159,6 +176,7 @@ fun OctaveLibraryScreen(
                         message =
                             when (filter) {
                                 LibraryFilter.DOWNLOADED -> "Download a song and it shows up here."
+                                LibraryFilter.OFFLINE -> "Download a song or add a local folder and it shows up here."
                                 LibraryFilter.SONGS -> "Songs you save appear here."
                                 else -> "Anything you save appears here."
                             },

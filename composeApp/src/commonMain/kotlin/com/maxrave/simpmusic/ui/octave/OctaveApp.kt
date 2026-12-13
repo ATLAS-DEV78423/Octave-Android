@@ -25,8 +25,10 @@ import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.home.HomeCard
 import com.maxrave.simpmusic.ui.home.HomeCardKind
 import com.maxrave.simpmusic.ui.library.libraryDataOf
+import com.maxrave.simpmusic.ui.library.offlineShuffleQueue
 import com.maxrave.simpmusic.ui.local.rememberLocalMusicController
 import com.maxrave.simpmusic.ui.local.sortedForPlayback
+import com.maxrave.simpmusic.ui.local.toMediaTrack
 import com.maxrave.simpmusic.ui.local.toQueueTrack
 import com.maxrave.simpmusic.ui.media.MediaCard
 import com.maxrave.simpmusic.ui.media.timeLabel
@@ -87,6 +89,8 @@ fun OctaveApp(
     val allSongs by libraryViewModel.allSongs.collectAsStateWithLifecycle()
     val followedArtists by libraryViewModel.followedArtists.collectAsStateWithLifecycle()
 
+    val localSongs = remember(localLibrary) { localLibrary.tracks.map { it.toMediaTrack() } }
+
     val library =
         remember(
             youTubePlaylists.data,
@@ -95,6 +99,7 @@ fun OctaveApp(
             recentlyAdded.data,
             allSongs.data,
             followedArtists.data,
+            localSongs,
         ) {
             libraryDataOf(
                 youTubePlaylists = youTubePlaylists.data.orEmpty(),
@@ -103,6 +108,7 @@ fun OctaveApp(
                 recentlyAdded = recentlyAdded.data.orEmpty(),
                 allSongs = allSongs.data.orEmpty(),
                 followedArtists = followedArtists.data.orEmpty(),
+                localSongs = localSongs,
             )
         }
     val songsById =
@@ -191,8 +197,24 @@ fun OctaveApp(
             libraryError = libraryError,
             onOpenLibraryCard = { card -> card.open(navController) },
             onPlayLibraryTrack = { track ->
-                songsById[track.id]?.let { song ->
-                    sharedViewModel.loadMediaItem(song, Config.SONG_CLICK)
+                if (track.id.startsWith("content://") || track.id.startsWith("file://")) {
+                    // A local file from the Offline list: play it in the local queue at its
+                    // album-ordered position, like the Local tab does.
+                    val ordered = sortedForPlayback(localLibrary.tracks)
+                    if (ordered.isNotEmpty()) {
+                        val index = ordered.indexOfFirst { it.uri == track.id }.coerceAtLeast(0)
+                        sharedViewModel.playLocalTracks(ordered.map { it.toQueueTrack() }, index)
+                    }
+                } else {
+                    songsById[track.id]?.let { song ->
+                        sharedViewModel.loadMediaItem(song, Config.SONG_CLICK)
+                    }
+                }
+            },
+            onShuffleOffline = {
+                val merged = offlineShuffleQueue(allSongs.data.orEmpty(), localLibrary.tracks)
+                if (merged.isNotEmpty()) {
+                    sharedViewModel.playLocalTracks(merged, 0, queueName = "Offline")
                 }
             },
             onRetryLibrary = {

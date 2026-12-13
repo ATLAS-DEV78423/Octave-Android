@@ -41,6 +41,23 @@ class LibrarySectionsTest {
     }
 
     @Test
+    fun offlineReadsItsOwnMergedList() {
+        val merged =
+            LibraryData(
+                songs = listOf(track("s1", "Streaming"), track("s2", "Saved", downloaded = true)),
+                offline =
+                    listOf(
+                        track("s2", "Saved", downloaded = true),
+                        track("content://music/x.mp3", "Local File", downloaded = true),
+                    ),
+            )
+
+        val offline = assertIs<LibraryContent.Tracks>(merged.content(LibraryFilter.OFFLINE))
+        assertEquals(listOf("s2", "content://music/x.mp3"), offline.items.map { it.id })
+        assertEquals("Offline", LibraryFilter.OFFLINE.label)
+    }
+
+    @Test
     fun filtersHaveAppleStyleLabels() {
         assertEquals("Playlists", LibraryFilter.PLAYLISTS.label)
         assertEquals("Albums", LibraryFilter.ALBUMS.label)

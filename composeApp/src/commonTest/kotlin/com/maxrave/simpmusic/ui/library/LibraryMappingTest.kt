@@ -110,6 +110,30 @@ class LibraryMappingTest {
         assertEquals(MediaKind.ARTIST, data.artists.first().kind)
     }
 
+    @Test
+    fun `offline merges downloaded songs with local tracks without duplicating`() {
+        val downloadedSong = song(id = "v1", title = "Saved", downloaded = true)
+        val streamingSong = song(id = "v2", title = "Streaming", downloaded = false)
+        val localTrack =
+            com.maxrave.simpmusic.ui.media.MediaTrack(
+                id = "content://media/external/audio/media/42",
+                title = "Local File",
+                downloaded = true,
+            )
+
+        val data =
+            libraryDataOf(
+                youTubePlaylists = emptyList(),
+                localPlaylists = emptyList(),
+                savedCollections = emptyList(),
+                recentlyAdded = listOf(downloadedSong, streamingSong, downloadedSong),
+                localSongs = listOf(localTrack, localTrack),
+            )
+
+        assertEquals(listOf("v1", "content://media/external/audio/media/42"), data.offline.map { it.id })
+        assertEquals(listOf("v1", "v2"), data.songs.map { it.id })
+    }
+
     private fun playlistsResult(
         id: String,
         title: String,
